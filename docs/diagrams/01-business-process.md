@@ -1,0 +1,69 @@
+# 01 — Business process (As-Is / To-Be)
+
+productivity-checklists-web (Preflight desk) คือชั้นวาง checklist แบบอ่านอย่างเดียว 3 ชุดจากไฟล์ MDX (launch, content, interview) ผู้ใช้เปิดแต่ละชุด ติ๊กรายการ และความคืบหน้าถูกเก็บใน `localStorage` ของเบราว์เซอร์ต่อ checklist มี `/api/mcp` อ่านข้อมูลชุดเดียวกัน ไม่มีบัญชีหรือการซิงก์
+
+Last reviewed: 2026-11-28 · commit `969b5df`
+
+## As-Is (จากโค้ดวันนี้)
+
+```mermaid
+flowchart LR
+  BUILD["build: content/checklists/*.mdx (3 files, kebab-case slugs only)"] --> LIST["lib/mdx: gray-matter, buildChecklist, sort by priority high first"]
+  V["Visitor opens /"] --> LIST
+  LIST --> HOME["home list: check counts, search titles, categories, descriptions, checks"]
+  HOME --> PAGE["/checklists/slug (dynamicParams false, unknown slug = 404)"]
+  OLD["/checklists"] -->|"308"| HOME
+  PAGE --> RUN["ChecklistRunner: server renders empty run"]
+  RUN --> RESTORE["effect: read localStorage checklist-progress-v2-slug"]
+  RESTORE --> MATCH{"saved ticks match phase sizes?"}
+  MATCH -->|no| DROP["removeItem, start fresh"]
+  MATCH -->|yes| TICKS["restore ticks"]
+  DROP --> USE["tick checks, meter shows 100% only when all clear"]
+  TICKS --> USE
+  USE --> WRITE["effect: setItem on every change"]
+  WRITE -->|"storage blocked or full"| MEM["run works in memory"]
+  USE --> RESET["Reset run: clears ticks, Undo toast 8 s"]
+  MCP["POST /api/mcp"] --> RPC["respondToMcpRequest: initialize, ping, tools/list, tools/call"]
+  RPC --> T["list_checklists, get_checklist (slug), search_checklists over the same MDX"]
+  T -->|"unsafe or unknown slug"| TE["tool error"]
+```
+
+Sources: `lib/mdx.ts`, `lib/checklist.ts`, `app/page.tsx`, `app/checklists/[slug]/page.tsx`, `components/checklist-ui.tsx`, `next.config.ts`, `lib/mcp.ts`, `app/api/mcp/route.ts`, `lib/sentry.ts`, `PRODUCT.md`
+
+ข้อเท็จจริงจากโค้ด:
+
+- เนื้อหาเปลี่ยนได้ด้วย commit เท่านั้น ไม่มีการสร้าง/แก้ไข/ทำซ้ำ checklist ในแอป และไม่มีลิงก์แชร์
+- ความคืบหน้าผูกกับขนาดของแต่ละ phase; แก้ข้อความรายการโดยจำนวนไม่เปลี่ยนจะยังคงเครื่องหมายติ๊กเดิม (รู้อยู่แล้วใน `docs/UPGRADE-PLAN.md`)
+- `PRODUCT.md` (2026-10-23) ว่า Git link ของ Vercel ชี้ repo เก่าและ push ไป main ไม่ deploy; สถานะวันนี้ [ต้องยืนยัน]
+- Sentry (errors only) ส่งเมื่อมี `NEXT_PUBLIC_SENTRY_DSN` ตั้งบน Vercel จริงหรือไม่ [ต้องยืนยัน]
+
+## To-Be (docs/UPGRADE-PLAN.md และ PRODUCT.md)
+
+```mermaid
+flowchart LR
+  BUILD["content/checklists/*.mdx"] --> LIST["lib/mdx"]
+  V["Visitor opens /"] --> LIST
+  LIST --> PAGE["/checklists/slug renders the MDX body text too (P1)"]
+  PAGE --> RUN["ChecklistRunner"]
+  RUN --> KEY["progress keyed by item text or hash (P2)"]
+  RUN --> EXPORT["export or print a completed run; share via URL hash (P2)"]
+  SITE["canonical domain confirmed, NEXT_PUBLIC_SITE_URL set (P1)"] -.-> PAGE
+  PUSH["push to main"] --> DEPLOY["Vercel Git deploy (owner action D9)"]
+```
+
+Sources: `docs/UPGRADE-PLAN.md` §Backlog, `PRODUCT.md` §Live URL and deploy state
+
+## Gap
+
+| ID | As-Is → To-Be | Status | Owner | Evidence |
+|---|---|---|---|---|
+| G1 | หน้า checklist แสดงเฉพาะ frontmatter/items ไม่แสดงเนื้อ MDX (`next-mdx-remote` ติดตั้งแต่ไม่ได้ใช้) → render เนื้อ MDX หรือถอด dependency | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P1 |
+| G2 | ยังไม่ยืนยัน canonical domain และไม่ได้ตั้ง `NEXT_PUBLIC_SITE_URL` → ยืนยันโดเมนและตั้งค่า | decide | owner | `docs/UPGRADE-PLAN.md` §Backlog P1 [ต้องยืนยัน] |
+| G3 | ความคืบหน้ากู้คืนเมื่อขนาด section ตรงกันเท่านั้น (แก้ข้อความแล้วติ๊กเดิมยังอยู่) → คีย์ตามข้อความหรือ hash ของรายการ | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
+| G4 | ไม่มี export/print หรือแชร์ผลการรัน → export/print และแชร์ผ่าน URL hash | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
+| G5 | push ไป main ไม่ deploy (Vercel Git link ชี้ repo เก่า ตาม PRODUCT.md 2026-10-23) → push = deploy | decide | owner | `PRODUCT.md` §Live URL and deploy state, owner action D9 [ต้องยืนยัน] |
+
+## Open questions
+
+- Vercel Git link ถูกเชื่อมกับ repo ปัจจุบันแล้วหรือยัง (PRODUCT.md ลงวันที่ 2026-10-23)
+- `lib/site.ts` ใช้ `NEXT_PUBLIC_SITE_URL` ค่าใดบน production (G2)
