@@ -15,14 +15,15 @@ flowchart LR
   OLD["/checklists"] -->|"308"| HOME
   PAGE --> RUN["ChecklistRunner: server renders empty run"]
   RUN --> RESTORE["effect: read localStorage checklist-progress-v2-slug"]
-  RESTORE --> MATCH{"saved ticks match phase sizes?"}
-  MATCH -->|no| DROP["removeItem, start fresh"]
-  MATCH -->|yes| TICKS["restore ticks"]
+  RESTORE --> MATCH{"anything stored, and does it parse as boolean rows matching phase sizes?"}
+  MATCH -->|"parsed but wrong shape"| DROP["removeItem, start fresh"]
+  MATCH -->|"nothing stored or unreadable JSON"| USE
+  MATCH -->|"valid"| TICKS["restore ticks"]
   DROP --> USE["tick checks, meter shows 100% only when all clear"]
   TICKS --> USE
   USE --> WRITE["effect: setItem on every change"]
   WRITE -->|"storage blocked or full"| MEM["run works in memory"]
-  USE --> RESET["Reset run: clears ticks, Undo toast 8 s"]
+  USE --> RESET["Reset run: clears ticks, Undo toast, 8 s unless hovered or in use"]
   MCP["POST /api/mcp"] --> RPC["respondToMcpRequest: initialize, ping, tools/list, tools/call"]
   RPC --> T["list_checklists, get_checklist (slug), search_checklists over the same MDX"]
   T -->|"unsafe or unknown slug"| TE["tool error"]
@@ -35,7 +36,7 @@ Sources: `lib/mdx.ts`, `lib/checklist.ts`, `app/page.tsx`, `app/checklists/[slug
 - เนื้อหาเปลี่ยนได้ด้วย commit เท่านั้น ไม่มีการสร้าง/แก้ไข/ทำซ้ำ checklist ในแอป และไม่มีลิงก์แชร์
 - ความคืบหน้าผูกกับขนาดของแต่ละ phase; แก้ข้อความรายการโดยจำนวนไม่เปลี่ยนจะยังคงเครื่องหมายติ๊กเดิม (รู้อยู่แล้วใน `docs/UPGRADE-PLAN.md`)
 - `PRODUCT.md` (2026-10-23) ว่า Git link ของ Vercel ชี้ repo เก่าและ push ไป main ไม่ deploy; สถานะวันนี้ [ต้องยืนยัน]
-- Sentry (errors only) ส่งเมื่อมี `NEXT_PUBLIC_SENTRY_DSN` ตั้งบน Vercel จริงหรือไม่ [ต้องยืนยัน]
+- ความคืบหน้าไม่ออกจากเบราว์เซอร์ ยกเว้นรายงาน error ไป Sentry เมื่อมี `NEXT_PUBLIC_SENTRY_DSN` (`beforeSend` ลบ request, user, breadcrumbs, extra, ตัด query/hash ใน URL และข้อความ error, ไม่ส่ง performance transaction) ตั้งบน Vercel จริงหรือไม่ [ต้องยืนยัน]
 
 ## To-Be (docs/UPGRADE-PLAN.md และ PRODUCT.md)
 
@@ -43,7 +44,8 @@ Sources: `lib/mdx.ts`, `lib/checklist.ts`, `app/page.tsx`, `app/checklists/[slug
 flowchart LR
   BUILD["content/checklists/*.mdx"] --> LIST["lib/mdx"]
   V["Visitor opens /"] --> LIST
-  LIST --> PAGE["/checklists/slug renders the MDX body text too (P1)"]
+  LIST --> HOME["home list: search and pick a checklist (unchanged)"]
+  HOME --> PAGE["/checklists/slug renders the MDX body text too (P1)"]
   PAGE --> RUN["ChecklistRunner"]
   RUN --> KEY["progress keyed by item text or hash (P2)"]
   RUN --> EXPORT["export or print a completed run; share via URL hash (P2)"]
@@ -57,8 +59,8 @@ Sources: `docs/UPGRADE-PLAN.md` §Backlog, `PRODUCT.md` §Live URL and deploy st
 
 | ID | As-Is → To-Be | Status | Owner | Evidence |
 |---|---|---|---|---|
-| G1 | หน้า checklist แสดงเฉพาะ frontmatter/items ไม่แสดงเนื้อ MDX (`next-mdx-remote` ติดตั้งแต่ไม่ได้ใช้) → render เนื้อ MDX หรือถอด dependency | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P1 |
-| G2 | ยังไม่ยืนยัน canonical domain และไม่ได้ตั้ง `NEXT_PUBLIC_SITE_URL` → ยืนยันโดเมนและตั้งค่า | decide | owner | `docs/UPGRADE-PLAN.md` §Backlog P1 [ต้องยืนยัน] |
+| G1 | หน้า checklist แสดงเฉพาะ frontmatter/items ไม่แสดงเนื้อ MDX (`next-mdx-remote` ติดตั้งแต่ไม่ได้ใช้) → แสดงเนื้อ MDX ให้ผู้ใช้เห็น (ผลที่ต้องได้; จะใช้หรือถอด `next-mdx-remote` เป็นเรื่องวิธีทำ) | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P1 |
+| G2 | ยังไม่ยืนยัน canonical domain; โค้ดใช้ค่าเริ่มต้น `https://checklists.bookchaowalit.com` เมื่อไม่มี `NEXT_PUBLIC_SITE_URL` ส่วนค่าบน Vercel ไม่ทราบ → ยืนยันโดเมนและตั้งค่า | decide | owner | `docs/UPGRADE-PLAN.md` §Backlog P1 [ต้องยืนยัน] |
 | G3 | ความคืบหน้ากู้คืนเมื่อขนาด section ตรงกันเท่านั้น (แก้ข้อความแล้วติ๊กเดิมยังอยู่) → คีย์ตามข้อความหรือ hash ของรายการ | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
 | G4 | ไม่มี export/print หรือแชร์ผลการรัน → export/print และแชร์ผ่าน URL hash | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
 | G5 | push ไป main ไม่ deploy (Vercel Git link ชี้ repo เก่า ตาม PRODUCT.md 2026-10-23) → push = deploy | decide | owner | `PRODUCT.md` §Live URL and deploy state, owner action D9 [ต้องยืนยัน] |
