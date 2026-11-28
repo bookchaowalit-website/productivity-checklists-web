@@ -35,7 +35,7 @@ Sources: `lib/mdx.ts`, `lib/checklist.ts`, `app/page.tsx`, `app/checklists/[slug
 
 - เนื้อหาเปลี่ยนได้ด้วย commit เท่านั้น ไม่มีการสร้าง/แก้ไข/ทำซ้ำ checklist ในแอป และไม่มีลิงก์แชร์
 - ความคืบหน้าผูกกับขนาดของแต่ละ phase; แก้ข้อความรายการโดยจำนวนไม่เปลี่ยนจะยังคงเครื่องหมายติ๊กเดิม (รู้อยู่แล้วใน `docs/UPGRADE-PLAN.md`)
-- `PRODUCT.md` (2026-10-23) ว่า Git link ของ Vercel ชี้ repo เก่าและ push ไป main ไม่ deploy; สถานะวันนี้ [ต้องยืนยัน]
+- Vercel Git link ของโปรเจกต์ `bookchaowalit-checklists-frontend` ชี้ repo นี้ branch production `main` (ตรวจผ่าน Vercel API 2026-11-28) push ไป main จึง deploy; production = `969b5df` ส่วน main HEAD `b392fc5` ล้ำหน้าเฉพาะ commit ใน `docs/`
 - ความคืบหน้าไม่ออกจากเบราว์เซอร์ ยกเว้นรายงาน error ไป Sentry เมื่อมี `NEXT_PUBLIC_SENTRY_DSN` (`beforeSend` ลบ request, user, breadcrumbs, extra, ตัด query/hash ใน URL และข้อความ error, ไม่ส่ง performance transaction) ตั้งบน Vercel จริงหรือไม่ [ต้องยืนยัน]
 
 ## To-Be (docs/UPGRADE-PLAN.md และ PRODUCT.md)
@@ -50,7 +50,7 @@ flowchart LR
   RUN --> KEY["progress keyed by item text or hash (P2)"]
   RUN --> EXPORT["export or print a completed run; share via URL hash (P2)"]
   SITE["canonical domain confirmed, NEXT_PUBLIC_SITE_URL set (P1)"] -.-> PAGE
-  PUSH["push to main"] --> DEPLOY["Vercel Git deploy (owner action D9)"]
+  PUSH["push to main"] --> DEPLOY["Vercel Git deploy (owner action D9 done, verified 2026-11-28)"]
 ```
 
 Sources: `docs/UPGRADE-PLAN.md` §Backlog, `PRODUCT.md` §Live URL and deploy state
@@ -63,9 +63,8 @@ Sources: `docs/UPGRADE-PLAN.md` §Backlog, `PRODUCT.md` §Live URL and deploy st
 | G2 | ยังไม่ยืนยัน canonical domain; โค้ดใช้ค่าเริ่มต้น `https://checklists.bookchaowalit.com` เมื่อไม่มี `NEXT_PUBLIC_SITE_URL` ส่วนค่าบน Vercel ไม่ทราบ → ยืนยันโดเมนและตั้งค่า | decide | owner | `docs/UPGRADE-PLAN.md` §Backlog P1 [ต้องยืนยัน] |
 | G3 | ความคืบหน้ากู้คืนเมื่อขนาด section ตรงกันเท่านั้น (แก้ข้อความแล้วติ๊กเดิมยังอยู่) → คีย์ตามข้อความหรือ hash ของรายการ | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
 | G4 | ไม่มี export/print หรือแชร์ผลการรัน → export/print และแชร์ผ่าน URL hash | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
-| G5 | push ไป main ไม่ deploy (Vercel Git link ชี้ repo เก่า ตาม PRODUCT.md 2026-10-23) → push = deploy | decide | owner | `PRODUCT.md` §Live URL and deploy state, owner action D9 [ต้องยืนยัน] |
+| G5 | push ไป main ไม่ deploy (Vercel Git link ชี้ repo เก่า ตาม PRODUCT.md 2026-10-23) → push = deploy | done | owner | `PRODUCT.md` §Live URL and deploy state, owner action D9; Vercel API 2026-11-28: project `bookchaowalit-checklists-frontend` Git link → `bookchaowalit-website/productivity-checklists-web`, production branch `main` |
 
 ## Open questions
 
-- Vercel Git link ถูกเชื่อมกับ repo ปัจจุบันแล้วหรือยัง (PRODUCT.md ลงวันที่ 2026-10-23)
 - `lib/site.ts` ใช้ `NEXT_PUBLIC_SITE_URL` ค่าใดบน production (G2)
