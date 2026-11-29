@@ -43,11 +43,7 @@ The owner running a repeatable procedure (launch, content, interview), and a por
 ## Live URL and deploy state
 
 - Live: https://checklists.bookchaowalit.com (HTTP 200 on 2026-10-23).
-- The Vercel project `bookchaowalit-checklists-frontend` is deployed by CLI only. Its Git link names the old repository
-  (`bookchaowalit/bookchaowalit-checklists-frontend`), so a push to `main` does not deploy. The last production deploy
-  is 2026-10-08 (CLI, commit 4fe7eb7): the CVE patch deploy did not run because Vercel's free plan hit its
-  100-deployments/day limit on 2026-10-23. The coordinator deploys the latest green `main` after the quota resets;
-  reconnecting Vercel Git to this repository is owner action D9.
+- The Vercel project `bookchaowalit-checklists-frontend` is Git-linked to this repository, production branch `main`: a push to `main` starts a production deploy. Verified 2026-11-28 via the Vercel API: production was at commit `969b5df` (deployed via Vercel Git). CI and the Vercel deploy run separately.
 - `NEXT_PUBLIC_SENTRY_DSN` is set on the Vercel project (Sentry project `productivity-checklists-web`, org
   `personal-yu0`); it takes effect on the next deploy.
 

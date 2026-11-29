@@ -4,7 +4,7 @@ A small shelf of three fixed checklists (content creation, project launch, job i
 `content/checklists/`. Open one, tick its checks phase by phase and watch the progress meter; progress is saved per
 checklist in this browser's `localStorage`. The route book index searches titles, categories and single checks.
 
-Live: https://checklists.bookchaowalit.com (deployed by Vercel CLI; it can lag `main`, see `PRODUCT.md`).
+Live: https://checklists.bookchaowalit.com (deployed by Vercel Git on push to `main`, see `PRODUCT.md`).
 
 ## What it does
 
