@@ -6,6 +6,10 @@ import { Pill } from "@/components/app-shell";
 import { PageFrame } from "@/components/page-frame";
 import { countChecks } from "@/lib/checklist";
 import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/site";
+import { socialCard } from "@/lib/social-card";
+
+const CARD = socialCard(String(SITE_URL));
 
 export const dynamicParams = false;
 
@@ -17,7 +21,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: `${checklist.title} — Checklist`,
     description: checklist.description,
     alternates: { canonical: `/checklists/${checklist.slug}` },
-    openGraph: { title: checklist.title, description: checklist.description, url: `/checklists/${checklist.slug}` },
+    // This openGraph replaces the root one, so it carries the card image itself.
+    openGraph: { title: checklist.title, description: checklist.description, url: `/checklists/${checklist.slug}`, ...CARD.openGraph },
+    twitter: { creator: "@bookchaowalit", ...CARD.twitter },
   };
 }
 
